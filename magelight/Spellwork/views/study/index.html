@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <title>Spellwork</title>
 <!--
-  Soul Study for Spellwork, on Magelight UI.
-  SW_Main (through SW_UI) calls window.swStudy(json), then shows the view; the buttons answer through
-  window.swChoice("<school>:<soul size>" or "cancel"), which the script registered as a listener.
+  Soul Study and the card for Spellwork, on Magelight UI.
+  SW_Main (through SW_UI) calls window.swStudy(json) for the power's choice, then shows the view; the
+  buttons answer through window.swChoice("<school>:<soul size>" or "cancel"). The card (Magelight's mod
+  list, 1.11.0+) is window.swHub(json): the same study, the Practice Ward and the settings, in tabs,
+  answering through window.swHubChoice(...). Both are listeners the script registered.
   The page only offers what SW_Main would accept; SW_Main checks again anyway.
   Fonts are the ones Windows ships, as SeverActions does, so nothing is bundled.
 -->
@@ -80,16 +82,45 @@
   button.away { flex: 1 1 0; }
   button.away:hover { border-color: var(--accent); }
   .hint { margin: 0; min-height: 20px; font-size: 15px; color: var(--ink-faint); }
+
+  /* The card (Magelight's mod list): the same card, with tabs. */
+  .hubonly { display: none; }
+  .hub .hubonly { display: flex; }
+  .hub .poweronly { display: none; }
+  .tabs { gap: 6px; border-bottom: 1px solid var(--line); }
+  .tab { height: 40px; padding: 0 16px; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--ink-soft); font-size: 14px; }
+  .tab.on { color: var(--ink-strong); border-bottom-color: var(--accent); }
+  .tab:hover { border-bottom-color: var(--edge-strong); color: var(--ink); }
+  .tab.on:hover { border-bottom-color: var(--accent); }
+  .pane { display: none; flex-direction: column; gap: 18px; }
+  .pane.on { display: flex; }
+  .status { margin: 0; font-family: var(--serif-hero); font-size: 22px; color: var(--ink-strong); }
+  .facts { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: var(--well); border-radius: 3px; }
+  .fact { display: flex; justify-content: space-between; gap: 16px; font-size: 16px; }
+  .fact .num { font-size: 15px; color: var(--ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { height: 34px; padding: 0 14px; font-size: 14px; border-color: var(--line); color: var(--ink-soft); border-radius: 17px; }
+  .chip:hover { border-color: var(--accent); color: var(--ink); }
+  .chip[aria-pressed="true"] { background: rgba(185, 139, 110, 0.18); border-color: var(--accent); color: var(--ink-strong); }
+  .setting { display: flex; flex-direction: column; gap: 8px; }
+  .note { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-faint); }
 </style>
 </head>
 <body>
 
 <section class="card" id="study" aria-labelledby="studyTitle">
   <div class="head">
-    <p class="kicker">SPELLWORK · SOUL STUDY</p>
+    <p class="kicker poweronly">SPELLWORK · SOUL STUDY</p>
+    <p class="kicker hubonly">SPELLWORK</p>
     <h1 id="studyTitle">Spend a soul to study</h1>
-    <p class="meta">One study raises a school one level, as a trainer would. A soul can only teach so far: the greater the soul, the further.</p>
   </div>
+  <div class="tabs hubonly" role="tablist">
+    <button type="button" class="tab on" id="tabStudy" role="tab" data-ml-sound="click">Soul Study</button>
+    <button type="button" class="tab" id="tabWard" role="tab" data-ml-sound="click">Practice Ward</button>
+    <button type="button" class="tab" id="tabSettings" role="tab" data-ml-sound="click">Settings</button>
+  </div>
+  <div class="pane on" id="paneStudy" role="tabpanel">
+  <p class="meta">One study raises a school one level, as a trainer would. A soul can only teach so far: the greater the soul, the further.</p>
   <p class="label" id="schoolLabel">SCHOOL</p>
   <div class="list" id="schools" role="group" aria-labelledby="schoolLabel"></div>
   <p class="label" id="soulLabel">SOUL</p>
@@ -99,13 +130,43 @@
   <p class="hint" id="hint" aria-live="polite"></p>
   <div class="row">
     <button type="button" class="primary" id="go" data-ml-sound="ok">Study</button>
-    <button type="button" class="away" id="away" data-ml-sound="cancel">Put it away</button>
+    <button type="button" class="away poweronly" id="away" data-ml-sound="cancel">Put it away</button>
+  </div>
+  </div>
+
+  <div class="pane" id="paneWard" role="tabpanel">
+    <p class="status" id="wardStatus"></p>
+    <div class="facts" id="wardFacts"></div>
+    <p class="note">School spells cast within about 20 metres of the ward teach half again as much. The bonus fades as you tire, and an hour's rest clears about 250 magicka of tiredness.</p>
+    <p class="hint" id="wardHint" aria-live="polite"></p>
+    <div class="row">
+      <button type="button" class="primary" id="wardConjure" data-ml-sound="ok">Conjure a ward</button>
+      <button type="button" class="away" id="wardDismiss" data-ml-sound="cancel">Dismiss it</button>
+    </div>
+  </div>
+
+  <div class="pane" id="paneSettings" role="tabpanel">
+    <div class="setting">
+      <p class="label">SOUL STUDY POWER ASKS</p>
+      <div class="chips" id="setPage"></div>
+      <p class="note">How the Soul Study power asks for a school and a soul. This card always uses the page.</p>
+    </div>
+    <div class="setting">
+      <p class="label">POWERS</p>
+      <div class="chips" id="setPowers"></div>
+      <p class="note">Taken away, Soul Study and Practice Ward are on this card only. They come back by themselves if this card ever goes missing (Magelight UI older than 1.11.0, or not installed).</p>
+    </div>
+  </div>
+
+  <div class="row hubonly">
+    <button type="button" class="away" id="hubClose" data-ml-sound="cancel">Close</button>
   </div>
 </section>
 
 <script>
 (function () {
   var data = null, school = '', soul = 0, answered = false;
+  var hub = false, ward = {}, settings = {};
 
   function parse(arg) {
     if (typeof arg === 'string') {
@@ -187,7 +248,8 @@
     var go = document.getElementById('go');
     var hint = '';
     var cur = find(data.souls || [], 'size', soul);
-    if (!school) { hint = 'Choose a school.'; }
+    if (data.why) { hint = data.why; }
+    else if (!school) { hint = 'Choose a school.'; }
     else if (!cur) { hint = 'Choose a soul to spend.'; }
     else if (soulBlock(cur)) { hint = soulBlock(cur); }
     go.disabled = hint !== '';
@@ -195,27 +257,126 @@
     document.getElementById('hint').textContent = hint;
   }
 
+  // The power's choice answers "<school>:<soul size>" or "cancel" through swChoice; the card answers
+  // "study|<school>|<size>" or "close" through swHubChoice.
   function answer(choice) {
     if (answered) { return; }
     answered = true;
     document.getElementById('study').classList.remove('on');
-    if (typeof window.swChoice === 'function') { window.swChoice(choice); }
+    if (hub) {
+      var out = choice === 'cancel' ? 'close' : choice;
+      if (typeof window.swHubChoice === 'function') { window.swHubChoice(out); }
+    } else if (typeof window.swChoice === 'function') {
+      window.swChoice(choice);
+    }
+  }
+  function hubSend(payload) { if (typeof window.swHubChoice === 'function') { window.swHubChoice(payload); } }
+
+  function open(asHub, focusId) {
+    hub = asHub;
+    answered = false;
+    var card = document.getElementById('study');
+    card.classList.toggle('hub', hub);
+    document.getElementById('studyTitle').textContent = hub ? 'Train the five schools' : 'Spend a soul to study';
+    tab('study');
+    card.classList.add('on');
+    var f = document.getElementById(focusId) || document.querySelector('.school');
+    if (f) { f.focus(); }
   }
 
   // {schools:[{name,level,pct}], souls:[{size,name,count,cap}], used, max, hours, maxLevel}
   window.swStudy = function (arg) {
     data = parse(arg);
-    answered = false;
     school = '';
     soul = 0;
     render();
-    document.getElementById('study').classList.add('on');
-    var first = document.querySelector('.school');
-    if (first) { first.focus(); }
+    open(false);
   };
 
+  // ---- The card -----------------------------------------------------------------------------------
+  // {study: as swStudy plus why ("" or why no study now), ward: {up, left (s, -1 unknown), casts, bonus,
+  // fresh, restHours, tired, why}, set: {page, powers}}
+  function tab(which) {
+    ['Study', 'Ward', 'Settings'].forEach(function (t) {
+      var on = t.toLowerCase() === which;
+      var b = document.getElementById('tab' + t);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      document.getElementById('pane' + t).classList.toggle('on', on);
+    });
+  }
+  function fact(label, value) {
+    var row = el('div', 'fact');
+    row.appendChild(el('span', '', label));
+    row.appendChild(el('span', 'num', value));
+    return row;
+  }
+  function renderWard() {
+    var w = ward;
+    document.getElementById('wardStatus').textContent = w.up ? 'A practice ward stands ready' : 'No ward stands';
+    var facts = document.getElementById('wardFacts');
+    facts.textContent = '';
+    if (w.up) {
+      if (w.left >= 0) {
+        var m = Math.ceil(w.left / 60);
+        facts.appendChild(fact('Stands for', w.left < 60 ? 'under a minute' : 'about ' + m + (m === 1 ? ' minute' : ' minutes')));
+      }
+      facts.appendChild(fact('Counted at this ward', (w.casts || 0) + (w.casts === 1 ? ' cast' : ' casts')));
+    }
+    facts.appendChild(fact('A cast teaches extra', '+' + (w.bonus || 0) + '%' + (w.bonus < w.fresh ? ' (rested: +' + w.fresh + '%)' : '')));
+    facts.appendChild(fact('Tiredness', w.restHours > 0 ? 'gone after about ' + w.restHours + (w.restHours === 1 ? ' hour' : ' hours') + ' of rest' : 'none, fully rested'));
+    var conj = document.getElementById('wardConjure');
+    conj.textContent = w.up ? 'Move the ward here' : 'Conjure a ward';
+    conj.disabled = !!w.why;
+    document.getElementById('wardDismiss').disabled = !w.up;
+    document.getElementById('wardHint').textContent = w.why || (w.tired ? 'Your practice is losing its edge. Rest a while.' : '');
+  }
+  function options(id, list, current, onPick) {
+    var box = document.getElementById(id);
+    box.textContent = '';
+    list.forEach(function (o) {
+      var b = el('button', 'chip', o[1]);
+      b.type = 'button';
+      b.setAttribute('data-ml-sound', 'click');
+      b.setAttribute('aria-pressed', o[0] === current ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        settings[id === 'setPage' ? 'page' : 'powers'] = o[0];
+        renderSettings();
+        hubSend('set|' + (id === 'setPage' ? 'page' : 'powers') + '|' + o[0]);
+      });
+      box.appendChild(b);
+    });
+  }
+  function renderSettings() {
+    options('setPage', [[1, 'On this page'], [0, 'With message boxes']], settings.page);
+    options('setPowers', [[1, 'Known'], [0, 'Taken away']], settings.powers);
+  }
+  window.swHub = function (arg) {
+    var d = parse(arg);
+    data = d.study || {};
+    ward = d.ward || {};
+    settings = d.set || {};
+    school = '';
+    soul = 0;
+    render();
+    renderWard();
+    renderSettings();
+    open(true);
+  };
+  // SW_Main's answers while the card is up.
+  window.swHubWard = function (arg) { ward = parse(arg); renderWard(); };
+  window.swHubSettings = function (arg) { settings = parse(arg); renderSettings(); };
+
+  document.getElementById('tabStudy').addEventListener('click', function () { tab('study'); });
+  document.getElementById('tabWard').addEventListener('click', function () { tab('ward'); });
+  document.getElementById('tabSettings').addEventListener('click', function () { tab('settings'); });
+  document.getElementById('wardConjure').addEventListener('click', function () { if (!this.disabled) { answer('conjure'); } });
+  document.getElementById('wardDismiss').addEventListener('click', function () { if (!this.disabled && !answered) { hubSend('dismiss'); } });
+  document.getElementById('hubClose').addEventListener('click', function () { answer('cancel'); });
+
   document.getElementById('go').addEventListener('click', function () {
-    if (!this.disabled) { answer(school + ':' + soul); }
+    if (this.disabled) { return; }
+    answer(hub ? 'study|' + school + '|' + soul : school + ':' + soul);
   });
   document.getElementById('away').addEventListener('click', function () { answer('cancel'); });
 

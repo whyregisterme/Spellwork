@@ -13,7 +13,8 @@ Scriptname SW_Ward extends Quest
  On SW_Quest beside SW_Main. SW_PlayerAlias passes on the load event and every spell the player casts.}
 
 Spell Property WardPower Auto
-{SW_PracticeWardPower, the Practice Ward lesser power. Given to the player on every load.}
+{SW_PracticeWardPower, the Practice Ward lesser power. SW_Main.GivePowers hands it out on every load, or
+ takes it away when the player chose the card only (0.2.0).}
 
 Activator Property WardBase Auto
 {SW_PracticeWardDummy: the vanilla practice dummy mesh, as Skyrim.esm's CombatDummy01 uses it.}
@@ -32,6 +33,7 @@ float Property Lifetime = 180.0 AutoReadOnly     ; real seconds the dummy stands
 float Property Ahead = 200.0 AutoReadOnly        ; how far in front of the player it appears
 
 ObjectReference ward = None
+float wardEnds = 0.0                             ; real time it should expire, for the card (approximate)
 int casts = 0                                    ; payments at this ward (casts, and seconds held), for Spellwork_WardGone
 
 ; The concentration spell being paid for right now, and the last one, with when its hold ended.
@@ -44,12 +46,10 @@ float tiredness = 0.0
 float tirednessTime = 0.0
 bool tiredSaid = false
 
-; SW_PlayerAlias.OnPlayerLoadGame, and so on every load; an old save gets the power here.
+; SW_PlayerAlias.OnPlayerLoadGame, and so on every load. (The power: SW_Main.GivePowers, since 0.2.0.)
 Function OnGameLoad()
-    Actor player = Game.GetPlayer()
-    if WardPower && !player.HasSpell(WardPower)
-        player.AddSpell(WardPower, false)
-    endif
+    ; Real time starts again at every launch: the card's countdown no longer means anything.
+    wardEnds = 0.0
     if ward && WardShader
         WardShader.Play(ward)
     endif
@@ -81,6 +81,7 @@ Function Conjure()
         WardShader.Play(ward)
     endif
     RegisterForSingleUpdate(Lifetime)
+    wardEnds = Utility.GetCurrentRealTime() + Lifetime
     Recover()
     Debug.Notification("A practice ward stands ready. Cast your spells near it.")
     if tiredness >= TiredAt
@@ -233,4 +234,32 @@ EndFunction
 
 bool Function IsSchool(string s)
     return s == "Alteration" || s == "Conjuration" || s == "Destruction" || s == "Illusion" || s == "Restoration"
+EndFunction
+
+; ---------------------------------------------------------------------------------------------
+; For the card (SW_Main, 0.2.0)
+; ---------------------------------------------------------------------------------------------
+
+; {up: 1/0, left: seconds the ward still stands (-1 unknown), casts, bonus: what a cast earns on top right
+; now, in percent, fresh: the same when rested, restHours: game hours until fully rested, tired: 1/0}
+string Function WardJson()
+    Recover()
+    int up = 0
+    int left = -1
+    if ward
+        up = 1
+        if wardEnds > 0.0
+            left = (wardEnds - Utility.GetCurrentRealTime()) as int
+            if left < 0
+                left = 0
+            endif
+        endif
+    endif
+    int bonusNow = (Bonus * 100.0 * FreshPractice / (FreshPractice + tiredness) + 0.5) as int
+    int restHours = Math.Ceiling(tiredness / RecoveryPerHour)
+    return "{\"up\":" + up + ",\"left\":" + left + ",\"casts\":" + casts + ",\"bonus\":" + bonusNow         + ",\"fresh\":" + ((Bonus * 100.0) as int) + ",\"restHours\":" + restHours + ",\"tired\":" + ((tiredness >= TiredAt) as int) + "}"
+EndFunction
+
+bool Function IsUp()
+    return ward != None
 EndFunction

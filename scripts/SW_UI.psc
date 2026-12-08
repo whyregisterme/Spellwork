@@ -44,9 +44,13 @@ int Function Setup() Global
     return view
 EndFunction
 
-; Hands the page its content, shows it and takes the cursor with the game paused. False when another
-; mod holds the cursor: the view is hidden again and the caller uses a message box instead.
+; Hands the page its content, shows it and takes the cursor with the game paused. False when the cursor
+; is taken: the view is hidden again and the caller uses a message box instead.
 bool Function Open(int aiView, string asFunction, string asJson) Global
+    if Magelight.IsUIModeActive()
+        Debug.Trace("[Spellwork] Magelight UI mode is held (view " + Magelight.GetUIModeView() + "): not opening")
+        return false
+    endif
     Magelight.Call(aiView, asFunction, asJson)
     Magelight.ShowView(aiView, true)
     if !Magelight.RequestUIMode(aiView, true)
@@ -60,4 +64,25 @@ EndFunction
 Function Close(int aiView) Global
     Magelight.ReleaseUIMode(ModId())
     Magelight.ShowView(aiView, false)
+EndFunction
+
+; Hands the page more content while it is up (the card's ward and settings), without touching UI mode.
+Function Send(int aiView, string asFunction, string asJson) Global
+    Magelight.Call(aiView, asFunction, asJson)
+EndFunction
+
+; 1.11.0: the host's mod list (PageUp with no page open). Puts Spellwork's card in it, opening it through
+; our own script (openEvent: the ModEvent Magelight_LauncherOpen), and listens on asListener for the
+; card's answers. False on an older host: no card, and the powers stay the ways in (SW_Main gives them
+; back). Magelight keeps the card until the game exits, so this runs on every load (SW_Main.SetupUI).
+bool Function AddHub(int aiView, string asListener) Global
+    if Magelight.GetVersion() < 11100
+        return false
+    endif
+    Magelight.RegisterListener(aiView, asListener)
+    if !Magelight.SetLauncherEntry(aiView, "Spellwork", "icon.png", false, true)
+        Debug.Trace("[Spellwork] Magelight refused the mod list card: " + Magelight.GetLastError(ModId()))
+        return false
+    endif
+    return true
 EndFunction

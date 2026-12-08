@@ -1,0 +1,152 @@
+{
+ "mod": "Spellwork",
+ "version": "0.2.0",
+ "commit": "tag v0.2.0",
+ "zip_sha256": "a439e4ead55badf684aaad6a962f3b41f8a3a1f6d62c68cf0ca580ecc010afe1",
+ "files": [
+  {
+   "path": "Magelight/Spellwork/icon.png",
+   "sha256": "fd8a20373fb8bf338b21ac7283f99a7d77f6df93b3eb69241e377ccdf222b2ef",
+   "size": 18842,
+   "status": "shipped"
+  },
+  {
+   "path": "Magelight/Spellwork/manifest.json",
+   "sha256": "3a8c8a5772dada8801110f395e0c3d9c9d952c8fe810210dfd8ae605fb854df2",
+   "size": 308,
+   "status": "shipped"
+  },
+  {
+   "path": "Magelight/Spellwork/views/study/index.html",
+   "sha256": "f11b56f26e278ba77ac9a7e585c858366b42166880d0b168d5e38ac2ef7757eb",
+   "size": 18869,
+   "status": "shipped"
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.spellwork/manifest.json",
+   "sha256": "32c35673adfca034010ecbee0d28a9016a1b9ec0d68bf210330a00bf9c915bf9",
+   "size": 873,
+   "status": "shipped"
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.spellwork/triggers/sw_studied.yaml",
+   "sha256": "5077def7105d2e06e7d568cb229b7d1dbc3e8d42242eac777267fc98df95537c",
+   "size": 722,
+   "status": "shipped"
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.spellwork/triggers/sw_ward_conjured.yaml",
+   "sha256": "7bc94bd1ecf7797ede01a36c9b514cb342b59bafb22f0ff75f537f1e524427c3",
+   "size": 721,
+   "status": "shipped"
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.spellwork/triggers/sw_ward_dismissed.yaml",
+   "sha256": "89f6b6b26a1e68809b6fefabdbaf6363b73422280ddd6a73ebd266011299a64e",
+   "size": 678,
+   "status": "shipped"
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.spellwork/triggers/sw_ward_expired.yaml",
+   "sha256": "0e16677a06e8c730a675fdcfa8a1cb03f8542ebe699ba7990af35c2ef5511de0",
+   "size": 743,
+   "status": "shipped"
+  },
+  {
+   "path": "Scripts/SW_Main.pex",
+   "sha256": "92d050e70235bc9b5435b2b9dfcdbe1df78ead8c6ef569eb773b8483b4b3aad0",
+   "size": 20620,
+   "status": "shipped"
+  },
+  {
+   "path": "Scripts/SW_PlayerAlias.pex",
+   "sha256": "02680560ff62bce8f5cb6d3ec237cdab05c43672b21fc18e8efca41f977524c7",
+   "size": 1017,
+   "status": "shipped"
+  },
+  {
+   "path": "Scripts/SW_PracticeWardEffect.pex",
+   "sha256": "41003ab7cc3d25fdf063a80545ac52fc3b8d477641fc06eb261d69e8f83ef14e",
+   "size": 780,
+   "status": "shipped"
+  },
+  {
+   "path": "Scripts/SW_SoulStudyEffect.pex",
+   "sha256": "15b97efb56c5cb48f9ef574b2236550b7e395ac2da937760b9b48de5a2b21fc6",
+   "size": 778,
+   "status": "shipped"
+  },
+  {
+   "path": "Scripts/SW_UI.pex",
+   "sha256": "a3a8c788b1f8d65a18a105dc19a24adb42d7e6d6e4873fb62d344970ec52cca2",
+   "size": 3060,
+   "status": "shipped"
+  },
+  {
+   "path": "Scripts/SW_Ward.pex",
+   "sha256": "c9d510f4e09812690e7291d1e031718b63ef1638537dcc6e243dada21c9a2b5e",
+   "size": 8471,
+   "status": "shipped"
+  },
+  {
+   "path": "Scripts/SW_WardDummy.pex",
+   "sha256": "44bdc62c7b3a1736940587c47063e2be870622f876b9116f2c4a248e3c7c4ebd",
+   "size": 824,
+   "status": "shipped"
+  },
+  {
+   "path": "Source/Scripts/SW_Main.psc",
+   "sha256": "8fd44445c6a88785a75b62f178da2c2713f21f2539ad2c17c08ee07335b4fea2",
+   "size": 25337,
+   "status": "shipped"
+  },
+  {
+   "path": "Source/Scripts/SW_PlayerAlias.psc",
+   "sha256": "e373ae73585bf92f66f45acf27454727c9c06269921b7b78d76641ff9e18c8c5",
+   "size": 516,
+   "status": "shipped"
+  },
+  {
+   "path": "Source/Scripts/SW_PracticeWardEffect.psc",
+   "sha256": "7b0d8abd7861f3042544462cd52532f33646699e54bd6908fb29db7f4355deb6",
+   "size": 354,
+   "status": "shipped"
+  },
+  {
+   "path": "Source/Scripts/SW_SoulStudyEffect.psc",
+   "sha256": "3b4ce005f34de6c57d878a9f36776c404c7ca07cd788b55e2cb8e65b3b8233da",
+   "size": 355,
+   "status": "shipped"
+  },
+  {
+   "path": "Source/Scripts/SW_UI.psc",
+   "sha256": "b763da0a5590967ab5eb2a671289271ac74dbcf26938a41fca07403e8957aaf1",
+   "size": 3825,
+   "status": "shipped"
+  },
+  {
+   "path": "Source/Scripts/SW_Ward.psc",
+   "sha256": "5190d3892cfadcd5f1222a4679e5cb1abd5413efa99b35b95ce7c4ac06f3c0ce",
+   "size": 10424,
+   "status": "shipped"
+  },
+  {
+   "path": "Source/Scripts/SW_WardDummy.psc",
+   "sha256": "f01f6359bd6a8d8157ebbfc3d3dc12c8cd2b44d4db102cbe08d87584f29ef9bd",
+   "size": 323,
+   "status": "shipped"
+  },
+  {
+   "path": "Spellwork-LICENSE.txt",
+   "sha256": "5817e5e15d00668da536f5f567586121c5e9806d309ce39730c824283951b2bd",
+   "size": 1068,
+   "status": "shipped"
+  },
+  {
+   "path": "Spellwork.esp",
+   "sha256": "3b69e9b014c6f3d5b287e099d14070835f2bdb82dbce9a661443df330dce9618",
+   "size": 3063,
+   "status": "shipped"
+  }
+ ]
+}

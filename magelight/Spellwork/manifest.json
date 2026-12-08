@@ -1,7 +1,7 @@
 {
   "modId": "Spellwork",
   "name": "Spellwork",
-  "version": "0.1.8",
+  "version": "0.2.0",
   "minHost": "1.3.0",
   "views": {
     "sw_study": {

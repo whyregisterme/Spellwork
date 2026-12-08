@@ -14,10 +14,14 @@ Scriptname SW_Main extends Quest
  The choice shows on a Magelight UI page when Magelight is installed (SW_UI), and as two message boxes
  otherwise, or whenever the page can't be used.
 
+ 0.2.0: with Magelight 1.11.0 or newer, Spellwork also has a card in Magelight's mod list (the hub, below):
+ Soul Study on the card itself, the Practice Ward's state with Conjure and Dismiss, and the settings.
+
  Stuck? From the console: stopquest SW_Quest, then startquest SW_Quest.}
 
 Spell Property SoulStudyPower Auto
-{SW_SoulStudyPower, the Soul Study lesser power. Given to the player on every load (SetupUI).}
+{SW_SoulStudyPower, the Soul Study lesser power. Given to the player on every load (GivePowers), or taken
+ away when the player chose the card only.}
 
 Message Property SchoolMsg Auto
 {The box path's first question: which school. Five schools, then "Put it away".}
@@ -29,8 +33,8 @@ GlobalVariable Property GameHour Auto
 {Skyrim.esm GameHour (0x38). Hours are added to it, as the vanilla wait and Pass the Time do.}
 
 GlobalVariable Property UseMagelight Auto
-{SW_UseMagelight, default 1. 0 = always message boxes. Console: set SW_UseMagelight to 0. Turning it back
- on takes effect at the next load.}
+{SW_UseMagelight, default 1. 0 = the Soul Study power asks with message boxes. Console: set SW_UseMagelight
+ to 0, or the card's Settings. Since 0.2.0 the card uses the page either way.}
 
 Keyword Property ReusableSoulGem Auto
 {Skyrim.esm ReusableSoulGem (0xED2F1): Azura's Star, the Black Star, and YASTM's filled forms of them.}
@@ -58,6 +62,12 @@ Form[] soulGem
 ; Magelight page: its view id (0 = message boxes this session), and whether the page is up.
 int uiView = 0
 bool uiShowing = false
+bool hubShowing = false   ; what is up is the card, not the power's choice
+bool hubAdded = false     ; the card is in Magelight's mod list this session
+
+; The card's Powers setting, kept in the save: true = the player chose to do without the two powers and
+; use the card only. Honoured only while the card exists, so nobody is left without a way in.
+bool powersOff = false
 
 ; States: "" (idle), "Choosing" (the page or a box is up), "Studying" (the fade and the skill).
 
@@ -77,22 +87,49 @@ Function OnGameLoad()
 EndFunction
 
 ; Magelight forgets mods, views and listeners between sessions, and mod event registrations last one
-; load, so this runs on every load. The power is handed out here too, so an old save gets it.
+; load, so this runs on every load. The powers are handed out here too, so an old save gets them.
+; 0.2.0: the page is set up whatever SW_UseMagelight says, since the card uses it either way.
 Function SetupUI()
-    Actor player = Game.GetPlayer()
-    if SoulStudyPower && !player.HasSpell(SoulStudyPower)
-        player.AddSpell(SoulStudyPower, false)
-    endif
     uiView = 0
     uiShowing = false
-    if !UseMagelight || UseMagelight.GetValue() <= 0
-        return
-    endif
+    hubShowing = false
+    hubAdded = false
     uiView = SW_UI.Setup()
     if uiView
         RegisterForModEvent("Magelight_JS_swChoice", "OnUiChoice")
         RegisterForModEvent("Magelight_UIModeExited", "OnUiExited")
         RegisterForModEvent("Magelight_ViewLoadFailed", "OnUiFailed")
+        ; The card in Magelight's mod list (host 1.11.0+), answering on its own listener.
+        hubAdded = SW_UI.AddHub(uiView, "swHubChoice")
+        if hubAdded
+            RegisterForModEvent("Magelight_JS_swHubChoice", "OnHubChoice")
+            RegisterForModEvent("Magelight_LauncherOpen", "OnLauncherOpen")
+        endif
+    endif
+    GivePowers()
+EndFunction
+
+; Both powers, unless the player chose the card only and the card is there this session.
+Function GivePowers()
+    Actor player = Game.GetPlayer()
+    SW_Ward wardQuest = (self as Quest) as SW_Ward
+    Spell wardPower = None
+    if wardQuest
+        wardPower = wardQuest.WardPower
+    endif
+    bool give = !powersOff || !hubAdded
+    GivePower(player, SoulStudyPower, give)
+    GivePower(player, wardPower, give)
+EndFunction
+
+Function GivePower(Actor akPlayer, Spell akPower, bool abGive)
+    if !akPower
+        return
+    endif
+    if abGive && !akPlayer.HasSpell(akPower)
+        akPlayer.AddSpell(akPower, false)
+    elseif !abGive && akPlayer.HasSpell(akPower)
+        akPlayer.RemoveSpell(akPower)
     endif
 EndFunction
 
@@ -119,6 +156,7 @@ Function OpenStudy()
     GoToState("Choosing")
     if uiView && UseMagelight && UseMagelight.GetValue() > 0
         uiShowing = true
+        hubShowing = false
         if SW_UI.Open(uiView, "swStudy", StudyJson())
             return
         endif
@@ -305,6 +343,7 @@ EndState
 
 Function Reset()
     uiShowing = false
+    hubShowing = false
     GoToState("")
 EndFunction
 
@@ -407,7 +446,7 @@ EndFunction
 
 ; "<school>:<soul size>" to study, "cancel" to put it away.
 Function OnUiChoice(string asEventName, string asChoice, float afView, Form akSender)
-    if uiView == 0 || afView as int != uiView || !uiShowing
+    if uiView == 0 || afView as int != uiView || !uiShowing || hubShowing
         return
     endif
     uiShowing = false
@@ -427,6 +466,7 @@ Function OnUiExited(string asEventName, string asModId, float afView, Form akSen
         return
     endif
     uiShowing = false
+    hubShowing = false
     SW_UI.Close(uiView)
     Reset()
 EndFunction
@@ -439,10 +479,144 @@ Function OnUiFailed(string asEventName, string asDetail, float afView, Form akSe
     Debug.Trace("[Spellwork] Magelight page failed to load (" + asDetail + "): message boxes this session")
     SW_UI.Close(uiView)
     uiView = 0
-    bool showing = uiShowing
+    bool showing = uiShowing && !hubShowing
     uiShowing = false
+    hubShowing = false
+    ; No page, no card: the powers come back whatever the card's setting says.
+    hubAdded = false
+    GivePowers()
     if showing && GetState() == "Choosing"
         ChooseWithBoxes()
+    endif
+EndFunction
+
+; ---------------------------------------------------------------------------------------------
+; The card (0.2.0): Spellwork in Magelight's mod list (PageUp with no page open, host 1.11.0+). Three tabs:
+; Soul Study (the same choice the power opens, studied from the card), the Practice Ward (its state,
+; Conjure or move it, Dismiss it) and Settings. The page answers through swHubChoice: "close",
+; "study|<school>|<soul size>", "conjure", "dismiss", "set|<setting>|<value>".
+; ---------------------------------------------------------------------------------------------
+
+; Magelight_LauncherOpen: the player picked our card. strArg is the modId, numArg the view.
+Function OnLauncherOpen(string asEventName, string asModId, float afView, Form akSender)
+    if uiView == 0 || afView as int != uiView || asModId != SW_UI.ModId()
+        return
+    endif
+    OpenHub()
+EndFunction
+
+Function OpenHub()
+    if GetState() != "" || uiShowing
+        return       ; studying, or the power's choice is up
+    endif
+    CheckSessions()
+    ScanGems()
+    uiShowing = true
+    hubShowing = true
+    if SW_UI.Open(uiView, "swHub", HubJson())
+        return
+    endif
+    uiShowing = false
+    hubShowing = false
+    Debug.Notification("Another menu has the screen; try again in a moment.")
+EndFunction
+
+; {study: StudyJson plus why, ward: SW_Ward.WardJson plus why, set: SettingsJson}. why: "" when it can be
+; done now, else the reason, as the page shows it.
+string Function HubJson()
+    string study = StudyJson()
+    study = StringUtil.Substring(study, 0, StringUtil.GetLength(study) - 1) + ",\"why\":\"" + StudyBlock() + "\"}"
+    string ward = "{\"up\":0}"
+    SW_Ward wardQuest = (self as Quest) as SW_Ward
+    if wardQuest
+        ward = wardQuest.WardJson()
+        ward = StringUtil.Substring(ward, 0, StringUtil.GetLength(ward) - 1) + ",\"why\":\"" + WardBlock() + "\"}"
+    endif
+    return "{\"study\":" + study + ",\"ward\":" + ward + ",\"set\":" + SettingsJson() + "}"
+EndFunction
+
+; page: 1 the power asks on the page, 0 in boxes; powers: 1 known, 0 taken away (card only).
+string Function SettingsJson()
+    int page = 1
+    if UseMagelight && UseMagelight.GetValue() <= 0
+        page = 0
+    endif
+    return "{\"page\":" + page + ",\"powers\":" + ((!powersOff) as int) + "}"
+EndFunction
+
+string Function StudyBlock()
+    if Game.GetPlayer().IsInCombat()
+        return "You can't study in the middle of a fight."
+    elseif sessionsUsed >= SessionsPerLevel
+        return "You've studied all you can this level. You can study again when you level up."
+    endif
+    return ""
+EndFunction
+
+string Function WardBlock()
+    if Game.GetPlayer().IsInCombat()
+        return "You can't practice in the middle of a fight."
+    endif
+    return ""
+EndFunction
+
+Function OnHubChoice(string asEventName, string asPayload, float afView, Form akSender)
+    if uiView == 0 || afView as int != uiView || !uiShowing || !hubShowing
+        return
+    endif
+    string[] parts = StringUtil.Split(asPayload, "|")
+    string what = ""
+    if parts && parts.Length > 0
+        what = parts[0]
+    endif
+    SW_Ward wardQuest = (self as Quest) as SW_Ward
+    if what == "set" && parts.Length == 3
+        ChangeSetting(parts[1], parts[2] as int)
+        SW_UI.Send(uiView, "swHubSettings", SettingsJson())
+        return
+    elseif what == "dismiss"
+        ; The card stays up and shows the ward gone.
+        if wardQuest
+            wardQuest.Dismiss()
+            SW_UI.Send(uiView, "swHubWard", wardQuest.WardJson())
+        endif
+        return
+    endif
+    ; Everything else closes the card first: the study fades the screen, the ward appears in front of you.
+    uiShowing = false
+    hubShowing = false
+    SW_UI.Close(uiView)
+    if what == "study" && parts.Length == 3
+        HubStudy(parts[1], parts[2] as int)
+    elseif what == "conjure" && wardQuest
+        wardQuest.Conjure()
+    endif
+EndFunction
+
+; As OpenStudy's checks, then Study, which checks the choice itself.
+Function HubStudy(string asSchool, int aiSoul)
+    if !GameHour || GetState() != ""
+        return
+    endif
+    string why = StudyBlock()
+    if why != ""
+        Debug.Notification(why)
+        return
+    endif
+    CheckSessions()
+    ScanGems()
+    GoToState("Choosing")
+    Study(asSchool, aiSoul)
+EndFunction
+
+Function ChangeSetting(string asName, int aiValue)
+    if asName == "page"
+        if UseMagelight
+            UseMagelight.SetValue((aiValue != 0) as int)
+        endif
+    elseif asName == "powers"
+        powersOff = aiValue == 0
+        GivePowers()
     endif
 EndFunction
 

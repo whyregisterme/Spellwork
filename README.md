@@ -11,7 +11,8 @@ Two lesser powers:
 
 - SKSE
 - Optional: **Magelight UI 1.3.0 or newer** (SeverActions installs it too). With it, the choice is one
-  page; without it, two message boxes.
+  page; without it, two message boxes. With **1.11.0 or newer**, Spellwork also gets a card in
+  Magelight's mod list (see [The card](#the-card)).
 - Optional: **[SkyrimNet](https://www.nexusmods.com/skyrimspecialedition/mods/198346)**, any 1.x release
   (or beta 25 and later). With it, the people around you notice. See [SkyrimNet](#skyrimnet).
 - Recommended: **YASTM** (Yet Another Soul Trap Manager) by Seally25. See [Souls](#souls).
@@ -63,6 +64,21 @@ Download `Spellwork-<version>.zip` from [Releases](../../releases) and install i
 - Casts made in combat don't count. Scrolls, staffs, powers and shouts don't either.
 - Activate the dummy to dismiss it. Cast the power again to move it.
 
+## The card
+
+With Magelight UI 1.11.0 or newer, press PageUp with no page open and pick **Spellwork** from
+Magelight's mod list. Three tabs:
+
+- **Soul Study:** your schools and souls, as the power shows them. Pick a school and a soul and study
+  from the card. If you can't study now (in combat, or five studies done this level), it says why.
+- **Practice Ward:** whether a ward stands and about how long it has left, the casts counted at it, what
+  a cast teaches on top right now (and when rested), and how long until you're rested. **Conjure a
+  ward** (or **Move the ward here**) and **Dismiss it**.
+- **Settings:**
+  - **Soul Study power asks** on the page or with message boxes. The card always uses the page.
+  - **Powers:** known, or taken away, to use the card only. They come back by themselves if the card
+    isn't there (Magelight older than 1.11.0, or not installed).
+
 ## Souls
 
 Spellwork reads the soul a gem holds from the gem itself. That is how gems you buy or find filled carry
@@ -98,8 +114,8 @@ Any mod can listen for these (`RegisterForModEvent`):
 
 ## Console levers
 
-- Prefer the message boxes: `set SW_UseMagelight to 0`. Set it back to `1` and load a save to bring the
-  page back.
+- The Soul Study power asks with message boxes: `set SW_UseMagelight to 0`; `1` brings the page back.
+  The card's Settings change the same thing. The card uses the page either way.
 - Stuck (black screen, no controls): load a save, or `stopquest SW_Quest`, then `startquest SW_Quest`.
 
 ## Files
@@ -114,7 +130,7 @@ Any mod can listen for these (`RegisterForModEvent`):
 | `Scripts/SW_PracticeWardEffect.pex` | The Practice Ward power: conjures the dummy |
 | `Scripts/SW_WardDummy.pex` | The dummy: activate to dismiss |
 | `Scripts/SW_PlayerAlias.pex` | Passes the load event and your spell casts on |
-| `Magelight/Spellwork/` | The page |
+| `Magelight/Spellwork/` | The page (the power's choice and the card) and the card's icon |
 | `SKSE/Plugins/SkyrimNet/external/whyregister.spellwork/` | The SkyrimNet layer |
 | `Source/Scripts/` | The sources |
 

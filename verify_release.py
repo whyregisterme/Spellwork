@@ -48,6 +48,7 @@ expected = [
     'Scripts/SW_PracticeWardEffect.pex',
     'Scripts/SW_WardDummy.pex',
     'Magelight/Spellwork/manifest.json',
+    'Magelight/Spellwork/icon.png',
     'Magelight/Spellwork/views/study/index.html',
     layer + 'manifest.json',
     layer + 'triggers/sw_studied.yaml',
